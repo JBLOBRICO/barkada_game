@@ -1,69 +1,230 @@
-import Image from "next/image";
+"use client";
 
-export default function Home() {
-  return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
+import { useState } from "react";
+import { GameHeader } from "@/components/GameHeader";
+import { HomeScreen } from "@/components/HomeScreen";
+import { LeaderboardModal } from "@/components/LeaderboardModal";
+import { LobbyScreen } from "@/components/LobbyScreen";
+import { BuzzerTriviaGame } from "@/components/games/BuzzerTriviaGame";
+import { ClosestGuessGame } from "@/components/games/ClosestGuessGame";
+import { HotPotatoGame } from "@/components/games/HotPotatoGame";
+import { LaglaganGame } from "@/components/games/LaglaganGame";
+import { ReverseHeadbandsGame } from "@/components/games/ReverseHeadbandsGame";
+import { SnakesLaddersGame } from "@/components/games/SnakesLaddersGame";
+import { TraydorGame } from "@/components/games/TraydorGame";
+import { TwoTruthsGame } from "@/components/games/TwoTruthsGame";
+import { useRoomSession } from "@/hooks/useRoomSession";
+
+export default function HomePage() {
+  const {
+    playerId,
+    nickname,
+    room,
+    serverOffsetMs,
+    isRecovering,
+    isSubmitting,
+    error,
+    clearError,
+    createRoom,
+    joinRoom,
+    leaveRoom,
+    selectGame,
+    startGame,
+    nextRound,
+    backToLobby,
+    kickPlayer,
+    resetScores,
+    sendGameAction,
+  } = useRoomSession();
+
+  const [showLeaderboard, setShowLeaderboard] = useState(false);
+
+  if (isRecovering) {
+    return (
+      <main className="mx-auto flex min-h-[100dvh] w-full max-w-md flex-col items-center justify-center px-6 text-center">
+        <div className="text-4xl">🎉</div>
+        <p className="mt-3 text-base font-black text-white">
+          Barkada Party Box
+        </p>
+        <p className="mt-1 text-xs text-slate-400">
+          Reconnecting your seat...
+        </p>
       </main>
-    </div>
+    );
+  }
+
+  if (!room) {
+    return (
+      <main className="mx-auto min-h-[100dvh] w-full max-w-md">
+        <HomeScreen
+          defaultNickname={nickname}
+          isSubmitting={isSubmitting}
+          error={error}
+          onClearError={clearError}
+          onCreateRoom={createRoom}
+          onJoinRoom={joinRoom}
+        />
+      </main>
+    );
+  }
+
+  const isHost = room.hostId === playerId;
+  const gs = room.gameState;
+
+  return (
+    <main className="mx-auto min-h-[100dvh] w-full max-w-md bg-slate-950">
+      {room.status === "lobby" || !gs ? (
+        <LobbyScreen
+          room={room}
+          playerId={playerId}
+          isSubmitting={isSubmitting}
+          error={error}
+          onSelectGame={selectGame}
+          onStartGame={startGame}
+          onLeaveRoom={leaveRoom}
+          onKickPlayer={kickPlayer}
+          onOpenLeaderboard={() => setShowLeaderboard(true)}
+        />
+      ) : (
+        <div className="min-h-[100dvh]">
+          <GameHeader
+            room={room}
+            playerId={playerId}
+            gameId={gs.gameId}
+            round={gs.round}
+            onOpenLeaderboard={() => setShowLeaderboard(true)}
+            onBackToLobby={backToLobby}
+            isSubmitting={isSubmitting}
+          />
+
+          {error && (
+            <div className="mx-4 mt-3 flex items-center justify-between gap-2 rounded-2xl border border-rose-500/40 bg-rose-500/15 px-3.5 py-2.5 text-xs font-semibold text-rose-200">
+              <span>{error}</span>
+              <button
+                type="button"
+                onClick={clearError}
+                className="font-black text-rose-100"
+              >
+                ×
+              </button>
+            </div>
+          )}
+
+          {gs.gameId === "traydor" && (
+            <TraydorGame
+              state={gs}
+              players={room.players}
+              playerId={playerId}
+              isHost={isHost}
+              serverOffsetMs={serverOffsetMs}
+              isSubmitting={isSubmitting}
+              onAction={sendGameAction}
+              onNextRound={nextRound}
+              onBackToLobby={backToLobby}
+            />
+          )}
+
+          {gs.gameId === "laglagan" && (
+            <LaglaganGame
+              state={gs}
+              players={room.players}
+              isHost={isHost}
+              isSubmitting={isSubmitting}
+              onAction={sendGameAction}
+              onNextRound={nextRound}
+              onBackToLobby={backToLobby}
+            />
+          )}
+
+          {gs.gameId === "buzzer_trivia" && (
+            <BuzzerTriviaGame
+              state={gs}
+              players={room.players}
+              playerId={playerId}
+              isHost={isHost}
+              isSubmitting={isSubmitting}
+              onAction={sendGameAction}
+              onNextRound={nextRound}
+              onBackToLobby={backToLobby}
+            />
+          )}
+
+          {gs.gameId === "hot_potato" && (
+            <HotPotatoGame
+              state={gs}
+              players={room.players}
+              playerId={playerId}
+              isHost={isHost}
+              isSubmitting={isSubmitting}
+              onAction={sendGameAction}
+              onNextRound={nextRound}
+              onBackToLobby={backToLobby}
+            />
+          )}
+
+          {gs.gameId === "two_truths" && (
+            <TwoTruthsGame
+              state={gs}
+              players={room.players}
+              playerId={playerId}
+              isHost={isHost}
+              isSubmitting={isSubmitting}
+              onAction={sendGameAction}
+              onNextRound={nextRound}
+              onBackToLobby={backToLobby}
+            />
+          )}
+
+          {gs.gameId === "closest_guess" && (
+            <ClosestGuessGame
+              state={gs}
+              players={room.players}
+              isHost={isHost}
+              isSubmitting={isSubmitting}
+              onAction={sendGameAction}
+              onNextRound={nextRound}
+              onBackToLobby={backToLobby}
+            />
+          )}
+
+          {gs.gameId === "reverse_headbands" && (
+            <ReverseHeadbandsGame
+              state={gs}
+              players={room.players}
+              playerId={playerId}
+              isHost={isHost}
+              serverOffsetMs={serverOffsetMs}
+              isSubmitting={isSubmitting}
+              onAction={sendGameAction}
+              onNextRound={nextRound}
+              onBackToLobby={backToLobby}
+            />
+          )}
+
+          {gs.gameId === "snakes_ladders" && (
+            <SnakesLaddersGame
+              state={gs}
+              players={room.players}
+              playerId={playerId}
+              isHost={isHost}
+              isSubmitting={isSubmitting}
+              onAction={sendGameAction}
+              onNextRound={nextRound}
+              onBackToLobby={backToLobby}
+            />
+          )}
+        </div>
+      )}
+
+      <LeaderboardModal
+        isOpen={showLeaderboard}
+        onClose={() => setShowLeaderboard(false)}
+        players={room.players}
+        hostId={room.hostId}
+        myPlayerId={playerId}
+        onResetScores={resetScores}
+        isSubmitting={isSubmitting}
+      />
+    </main>
   );
 }
